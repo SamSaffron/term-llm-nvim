@@ -93,22 +93,41 @@ function M.clear(mode)
   save_state(state)
 end
 
+local cached_providers = nil
+
 function M.list()
-  return {
-    'anthropic:claude-sonnet-4-5',
-    'anthropic:claude-opus-4-5',
-    'anthropic:claude-haiku-4-5',
-    'openai:gpt-5.2',
-    'openai:gpt-5.2-codex',
-    'openai:gpt-5.2-codex-xhigh',
-    'gemini:gemini-3-flash-preview',
-    'gemini:gemini-3-pro-preview',
-    'zen:glm-4.7-free',
-    'ollama',
-    'lmstudio',
-    'openai-compat',
-    'openrouter',
-  }
+  if cached_providers then
+    return cached_providers
+  end
+
+  local output = vim.fn.system('term-llm providers --json')
+  if vim.v.shell_error ~= 0 then
+    -- Fallback to minimal list if CLI fails
+    return { 'anthropic', 'openai', 'gemini' }
+  end
+
+  local ok, data = pcall(vim.json.decode, output)
+  if not ok or not data then
+    return { 'anthropic', 'openai', 'gemini' }
+  end
+
+  local result = {}
+  for _, p in ipairs(data) do
+    if p.models and #p.models > 0 then
+      for _, model in ipairs(p.models) do
+        table.insert(result, p.name .. ':' .. model)
+      end
+    else
+      table.insert(result, p.name)
+    end
+  end
+
+  cached_providers = result
+  return result
+end
+
+function M.refresh_providers()
+  cached_providers = nil
 end
 
 return M

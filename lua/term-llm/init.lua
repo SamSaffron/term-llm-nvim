@@ -55,6 +55,11 @@ function M.setup(opts)
     M.ask(cmd_opts.args ~= '' and cmd_opts.args or nil, line1, line2)
   end, { nargs = '?', range = true, desc = 'Ask AI a question' })
 
+  vim.api.nvim_create_user_command('TermLLMRefreshProviders', function()
+    provider.refresh_providers()
+    vim.notify('Provider list refreshed', vim.log.levels.INFO)
+  end, { desc = 'Refresh the list of available providers from term-llm' })
+
   -- Set up keymaps
   if M.config.keymaps.edit then
     vim.keymap.set('v', M.config.keymaps.edit, function()
